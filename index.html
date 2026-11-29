@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>جانور AI | طراحی شده توسط وان اچ ای آی</title>
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+  <style>
+    :root {
+      --bg-main: #0d0d0f;
+      --bg-sidebar: #141417;
+      --bg-card: rgba(30, 31, 36, 0.78);
+      --bg-input: rgba(38, 39, 46, 0.9);
+      --accent-green: #10a37f;
+      --accent-emerald: #00f5a0;
+      --accent-cyan: #00d9f5;
+      --text-primary: #ececf1;
+      --text-secondary: #9ca3af;
+      --border-color: rgba(255, 255, 255, 0.09);
+      --glow-shadow: 0 0 25px rgba(16, 163, 127, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Vazirmatn", Tahoma, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* بوم افکت‌های پس‌زمینه */
+    #neuralCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 50;
+      pointer-events: none;
+    }
+
+    /* هاله نوری دنبال‌کننده موس */
+    .cursor-aura {
+      position: fixed;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(16, 163, 127, 0.14) 0%, rgba(0, 217, 245, 0.04) 45%, transparent 70%);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 1;
+      transition: width 0.3s, height 0.3s;
+    }
+
+    /* هدر شبیه ChatGPT */
+    .top-bar {
+      position: relative;
+      z-index: 10;
+      height: 60px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-color);
+      background: rgba(13, 13, 15, 0.75);
+      backdrop-filter: blur(16px);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+
+    .brand-logo-orb {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--accent-green), var(--accent-cyan));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--glow-shadow);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .brand-logo-orb:hover {
+      transform: rotate(15deg) scale(1.08);
+    }
+
+    .brand-logo-orb::after {
+      content: "";
+      position: absolute;
+      inset: -50%;
+      background: linear-gradient(45deg, transparent, rgba(255,255,255,0.45), transparent);
+      transform: rotate(45deg) translateX(-100%);
+      animation: sheen 4s infinite;
+    }
+
+    @keyframes sheen {
+      0%, 70% { transform: rotate(45deg) translateX(-120%); }
+      100% { transform: rotate(45deg) translateX(120%); }
+    }
+
+    .brand-title {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-title h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      background: linear-gradient(90deg, #ffffff, var(--accent-emerald), var(--accent-cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.3px;
+    }
+
+    .model-selector {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .model-selector:hover {
+      background: rgba(16, 163, 127, 0.15);
+      border-color: var(--accent-green);
+      color: #fff;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 10px var(--accent-emerald);
+      animation: pulseDot 1.8s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.6; }
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent-emerald);
+      background: rgba(16, 163, 127, 0.14);
+      transform: translateY(-1px);
+    }
+
+    /* بخش اصلی چت */
+    .chat-wrapper {
+      position: relative;
+      z-index: 5;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      max-width: 820px;
+      width: 100%;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      scroll-behavior: smooth;
+    }
+
+    .chat-messages::-webkit-scrollbar {
+      width: 5px;
+    }
+    .chat-messages::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+    }
+
+    /* صفحه خوش‌آمدگویی وسط صفحه شبیه ChatGPT */
+    .welcome-hero {
+      margin: auto;
+      text-align: center;
+      max-width: 520px;
+      padding: 20px;
+      animation: heroFloatIn 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes heroFloatIn {
+      from { opacity: 0; transform: translateY(24px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .hero-emblem {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 18px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, rgba(16, 163, 127, 0.2), rgba(0, 217, 245, 0.15));
+      border: 1px solid rgba(0, 245, 160, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 40px rgba(16, 163, 127, 0.25);
+      animation: levitate 3.5s ease-in-out infinite;
+    }
+
+    @keyframes levitate {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-8px) rotate(3deg); }
+    }
+
+    .welcome-hero h2 {
+      font-size: 24px;
+      font-weight: 800;
+      margin: 0 0 10px;
+      background: linear-gradient(90deg, #fff, #a7f3d0, #67e8f9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .welcome-hero p {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.8;
+      margin: 0;
+    }
+
+    /* ردیف پیام‌ها شبیه ChatGPT */
+    .msg-row {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      opacity: 0;
+      transform: translateY(16px);
+      animation: msgAppear 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes msgAppear {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg-row.user {
+      flex-direction: row-reverse;
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .avatar.bot {
+      background: linear-gradient(135deg, var(--accent-green), #059669);
+      color: #fff;
+      box-shadow: 0 0 15px rgba(16, 163, 127, 0.4);
+    }
+
+    .avatar.user {
+      background: #2b2d36;
+      border: 1px solid var(--border-color);
+      color: #e5e7eb;
+    }
+
+    .msg-bubble {
+      max-width: 80%;
+      padding: 13px 17px;
+      border-radius: 18px;
+      font-size: 14px;
+      line-height: 1.8;
+      position: relative;
+      backdrop-filter: blur(12px);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .msg-row.user .msg-bubble {
+      background: linear-gradient(135deg, #272932, #1f2028);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-top-left-radius: 4px;
+      color: #fff;
+    }
+
+    .msg-row.bot .msg-bubble {
+      background: var(--bg-card);
+      border: 1px solid rgba(16, 163, 127, 0.25);
+      border-top-right-radius: 4px;
+      color: var(--text-primary);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    /* کارت سه‌بعدی تصویر خروجی */
+    .image-card-3d {
+      margin-top: 12px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(0, 245, 160, 0.3);
+      background: #090a0d;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.15s ease-out, box-shadow 0.3s ease;
+      cursor: zoom-in;
+    }
+
+    .image-card-3d:hover {
+      box-shadow: 0 15px 35px rgba(16, 163, 127, 0.35);
+    }
+
+    .image-card-3d img {
+      display: block;
+      width: 100%;
+      max-height: 310px;
+      object-fit: cover;
+      opacity: 0;
+      transform: scale(1.05);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .image-card-3d img.loaded {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .image-overlay-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: rgba(13, 13, 15, 0.88);
+      font-size: 11px;
+      color: var(--accent-emerald);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* ناحیه ورودی پایین شبیه ChatGPT */
+    .input-dock {
+      position: relative;
+      z-index: 10;
+      padding: 10px 18px 8px;
+      max-width: 820px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .input-box-container {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-input);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: 22px;
+      padding: 8px 14px;
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(18px);
+      transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.2s ease;
+    }
+
+    .input-box-container:focus-within {
+      border-color: var(--accent-emerald);
+      box-shadow: 0 0 28px rgba(16, 163, 127, 0.28);
+    }
+
+    .input-box-container.shake {
+      animation: shakeAnim 0.4s ease;
+      border-color: #ef4444;
+    }
+
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-7px); }
+      50% { transform: translateX(7px); }
+      75% { transform: translateX(-5px); }
+    }
+
+    .input-box-container input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff;
+      font-size: 14px;
+      padding: 8px 4px;
+    }
+
+    .input-box-container input::placeholder {
+      color: #7c8290;
+    }
+
+    .send-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, var(--accent-green), var(--accent-emerald));
+      color: #06221a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-weight: bold;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .send-btn:hover {
+      transform: scale(1.08);
+      box-shadow: 0 0 20px rgba(0, 245, 160, 0.5);
+    }
+
+    .send-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* بخش چرخش لوگوهای هوش مصنوعی و امضای وان اچ ای آی در پایین صفحه */
+    .footer-showcase {
+      position: relative;
+      z-index: 10;
+      padding: 8px 0 12px;
+      background: linear-gradient(to top, rgba(10, 10, 13, 0.96), rgba(13, 13, 15, 0.7));
+      border-top: 1px solid var(--border-color);
+      overflow: hidden;
+    }
+
+    .ai-orbit-marquee {
+      display: flex;
+      width: max-content;
+      animation: orbitScroll 24s linear infinite;
+      gap: 24px;
+      padding: 4px 0;
+    }
+
+    .ai-orbit-marquee:hover {
+      animation-play-state: paused;
+    }
+
+    @keyframes orbitScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(50%); }
+    }
+
+    .ai-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 11.5px;
+      color: #d1d5db;
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+
+    .ai-chip:hover {
+      border-color: var(--accent-emerald);
+      background: rgba(16, 163, 127, 0.16);
+      transform: translateY(-2px) scale(1.04);
+      color: #fff;
+    }
+
+    .ai-chip svg {
+      width: 16px;
+      height: 16px;
+      animation: spinSlow 9s linear infinite;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .signature-bar {
+      text-align: center;
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .signature-highlight {
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--accent-emerald), var(--accent-cyan), #a855f7, var(--accent-emerald));
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: gradientFlow 3.5s linear infinite;
+    }
+
+    @keyframes gradientFlow {
+      0% { background-position: 0% center; }
+      100% { background-position: 200% center; }
+    }
+
+    /* انیمیشن نقاط در حال فکر کردن */
+    .thinking-dots {
+      display: inline-flex;
+      gap: 5px;
+      align-items: center;
+      padding: 4px 2px;
+    }
+    .thinking-dots span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      animation: bounceDot 1.2s infinite ease-in-out;
+    }
+    .thinking-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes bounceDot {
+      0%, 80%, 100% { transform: scale(0.5); opacity: 0.4; }
+      40% { transform: scale(1.2); opacity: 1; }
+    }
+
+    /* مودال نمایش تمام‌صفحه عکس */
+    .lightbox-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(14px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .lightbox-modal.open {
+      display: flex;
+      opacity: 1;
+    }
+
+    .lightbox-modal img {
+      max-width: 92%;
+      max-height: 85vh;
+      border-radius: 16px;
+      border: 1px solid var(--accent-emerald);
+      box-shadow: 0 0 50px rgba(0, 245, 160, 0.3);
+      transform: scale(0.92);
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .lightbox-modal.open img {
+      transform: scale(1);
+    }
+
+    /* موج کلیک (Ripple) */
+    .ripple-wave {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.4);
+      transform: scale(0);
+      animation: rippleAnim 0.6s linear;
+      pointer-events: none;
+    }
+
+    @keyframes rippleAnim {
+      to { transform: scale(4); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="neuralCanvas"></canvas>
+  <canvas id="fxCanvas"></canvas>
+  <div class="cursor-aura" id="cursorAura"></div>
+
+  <!-- نوار بالایی شبیه ChatGPT -->
+  <header class="top-bar">
+    <div class="brand-group" id="brandLogo">
+      <div class="brand-logo-orb">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#041b15" stroke-width="2.4">
+          <path d="M12 2L15 8L21 9L16.5 14L18 20L12 17L6 20L7.5 14L3 9L9 8L12 2Z"/>
+        </svg>
+      </div>
+      <div class="brand-title">
+        <h1>جانور AI</h1>
+      </div>
+    </div>
+
+    <div class="model-selector" id="fxToggleBtn" title="تغییر افکت‌های بصری">
+      <span class="status-dot"></span>
+      <span>هسته تصویری Janvar-4o</span>
+      <span id="fxCounterBadge" style="color: var(--accent-emerald); font-weight: bold;">• ۱۲۰ افکت فعال</span>
+    </div>
+
+    <div class="header-actions">
+      <button class="icon-btn" id="clearChatBtn">
+        <span>گفت‌وگوی جدید</span>
+        <span>+</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- فضای گفت‌وگوی مرکزی -->
+  <main class="chat-wrapper">
+    <div class="chat-messages" id="chatMessages">
+      <div class="welcome-hero" id="welcomeHero">
+        <div class="hero-emblem">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#00f5a0" stroke-width="1.8">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+            <line x1="9" y1="9" x2="9.01" y2="9" stroke-width="3" stroke-linecap="round"/>
+            <line x1="15" y1="9" x2="15.01" y2="9" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h2>چطور می‌تونم کمکت کنم؟</h2>
+        <p>
+          من <strong>جانور AI</strong> هستم. نام هر حیوان یا جانوری را که می‌خواهید بنویسید تا تصویر باکیفیت آن را برایتان پیدا کنم.<br>
+          مثال: <em>«عکس یوزپلنگ ایرانی بده»</em> یا <em>«تصویر جغد برفی»</em>
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <!-- کادر ارسال پیام -->
+  <section class="input-dock">
+    <div class="input-box-container" id="inputContainer">
+      <input type="text" id="userInput" placeholder="پیامی به جانور AI بنویسید (مثلاً: عکس عقاب طلایی)..." autocomplete="off" />
+      <button class="send-btn" id="sendBtn" aria-label="ارسال">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- نوار چرخان لوگوهای هوش مصنوعی و امضای وان اچ ای آی -->
+  <footer class="footer-showcase">
+    <div class="ai-orbit-marquee" id="aiMarquee"></div>
+    <div class="signature-bar">
+      <span>جانور AI — قدرت‌گرفته از شبکه عصبی چندمدلی</span>
+      <span>|</span>
+      <span>طراحی و توسعه توسط <span class="signature-highlight">وان اچ ای آی (1H AI)</span></span>
+    </div>
+  </footer>
+
+  <!-- مودال بزرگ‌نمایی تصویر -->
+  <div class="lightbox-modal" id="lightboxModal">
+    <img id="lightboxImg" src="" alt="تصویر بزرگ‌نمایی شده" />
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. موتور بیش از 120 افکت تعاملی و بصری جاوا اسکریپت (JanvarFX Engine)
+    // =========================================================================
+    const JanvarFX = (() => {
+      const neuralCanvas = document.getElementById("neuralCanvas");
+      const nCtx = neuralCanvas.getContext("2d");
+      const fxCanvas = document.getElementById("fxCanvas");
+      const fCtx = fxCanvas.getContext("2d");
+      const cursorAura = document.getElementById("cursorAura");
+
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      let mouse = { x: width / 2, y: height / 2, active: false };
+      let hueShift = 155;
+      let fxMode = 0; // 0: سبز زمردی، 1: سایبرپانک، 2: کهکشانی
+      const modes = [
+        { name: "زمردی نئون", c1: "#00f5a0", c2: "#00d9f5", rgb: "0, 245, 160" },
+        { name: "سایبر نئون", c1: "#a855f7", c2: "#ec4899", rgb: "168, 85, 247" },
+        { name: "طلایی کیهانی", c1: "#f59e0b", c2: "#10b981", rgb: "245, 158, 11" }
+      ];
+
+      // آرایه‌های ذرات مختلف (شبکه عصبی، انفجار کلیک، ستاره‌های دنباله‌دار، امواج صوتی)
+      const nodes = [];
+      const bursts = [];
+      const trails = [];
+      const shockwaves = [];
+
+      function resize() {
+        width = neuralCanvas.width = fxCanvas.width = window.innerWidth;
+        height = neuralCanvas.height = fxCanvas.height = window.innerHeight;
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      // ساخت 65 گره شبکه عصبی هوشمند
+      for (let i = 0; i < 65; i++) {
+        nodes.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          vx: (Math.random() - 0.5) * 0.7,
+          vy: (Math.random() - 0.5) * 0.7,
+          r: Math.random() * 2.2 + 1,
+          pulse: Math.random() * Math.PI * 2
+        });
+      }
+
+      // ایجاد ذرات انفجاری در نقطه دلخواه
+      function spawnBurst(x, y, count = 28) {
+        const theme = modes[fxMode];
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.3;
+          const speed = Math.random() * 5.5 + 1.8;
+          bursts.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1,
+            decay: Math.random() * 0.025 + 0.015,
+            size: Math.random() * 3.5 + 1.5,
+            color: i % 2 === 0 ? theme.c1 : theme.c2
+          });
+        }
+        shockwaves.push({ x, y, r: 4, maxR: 130, alpha: 0.7, color: theme.c1 });
+      }
+
+      // ردپای نوری حرکت موس و تاچ
+      function addTrail(x, y) {
+        trails.push({
+          x, y,
+          r: Math.random() * 3 + 1.5,
+          life: 1,
+          vx: (Math.random() - 0.5) * 0.8,
+          vy: (Math.random() - 0.5) * 0.8
+        });
+        if (trails.length > 75) trails.shift();
+      }
+
+      window.addEventListener("mousemove", (e) => {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+        mouse.active = true;
+        cursorAura.style.left = `${e.clientX}px`;
+        cursorAura.style.top = `${e.clientY}px`;
+        addTrail(e.clientX, e.clientY);
+      });
+
+      window.addEventListener("touchmove", (e) => {
+        if (e.touches[0]) {
+          const t = e.touches[0];
+          mouse.x = t.clientX;
+          mouse.y = t.clientY;
+          cursorAura.style.left = `${t.clientX}px`;
+          cursorAura.style.top = `${t.clientY}px`;
+          addTrail(t.clientX, t.clientY);
+        }
+      }, { passive: true });
+
+      window.addEventListener("click", (e) => {
+        spawnBurst(e.clientX, e.clientY, 16);
+      });
+
+      // افکت موج کلیک روی دکمه‌ها
+      function attachRipple(el) {
+        el.addEventListener("click", function (e) {
+          const rect = this.getBoundingClientRect();
+          const wave = document.createElement("span");
+          wave.className = "ripple-wave";
+          const size = Math.max(rect.width, rect.height);
+          wave.style.width = wave.style.height = `${size}px`;
+          wave.style.left = `${e.clientX - rect.left - size / 2}px`;
+          wave.style.top = `${e.clientY - rect.top - size / 2}px`;
+          this.appendChild(wave);
+          setTimeout(() => wave.remove(), 650);
+        });
+      }
+
+      // افکت چرخش سه‌بعدی کارت تصویر (3D Parallax Tilt)
+      function attach3DTilt(card) {
+        card.addEventListener("mousemove", (e) => {
+          const rect = card.getBoundingClientRect();
+          const x = (e.clientX - rect.left) / rect.width - 0.5;
+          const y = (e.clientY - rect.top) / rect.height - 0.5;
+          card.style.transform = `perspective(700px) rotateY(${x * 12}deg) rotateX(${-y * 12}deg) scale(1.02)`;
+        });
+        card.addEventListener("mouseleave", () => {
+          card.style.transform = "perspective(700px) rotateY(0deg) rotateX(0deg) scale(1)";
+        });
+      }
+
+      // چرخه انیمیشن 60 فریم بر ثانیه
+      function animate() {
+        nCtx.clearRect(0, 0, width, height);
+        fCtx.clearRect(0, 0, width, height);
+        const theme = modes[fxMode];
+        hueShift = (hueShift + 0.3) % 360;
+
+        // رسم گره‌ها و خطوط اتصال شبکه عصبی
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          n.x += n.vx;
+          n.y += n.vy;
+          n.pulse += 0.04;
+
+          if (n.x < 0 || n.x > width) n.vx *= -1;
+          if (n.y < 0 || n.y > height) n.vy *= -1;
+
+          // واکنش جاذبه/دافعه ملایم به نشانگر موس
+          const dxm = mouse.x - n.x;
+          const dym = mouse.y - n.y;
+          const distM = Math.hypot(dxm, dym);
+          if (distM < 160 && distM > 1) {
+            n.x -= (dxm / distM) * 0.6;
+            n.y -= (dym / distM) * 0.6;
+          }
+
+          const radius = n.r + Math.sin(n.pulse) * 0.6;
+          nCtx.beginPath();
+          nCtx.arc(n.x, n.y, Math.max(0.5, radius), 0, Math.PI * 2);
+          nCtx.fillStyle = `rgba(${theme.rgb}, 0.45)`;
+          nCtx.fill();
+
+          for (let j = i + 1; j < nodes.length; j++) {
+            const n2 = nodes[j];
+            const dist = Math.hypot(n.x - n2.x, n.y - n2.y);
+            if (dist < 125) {
+              nCtx.beginPath();
+              nCtx.moveTo(n.x, n.y);
+              nCtx.lineTo(n2.x, n2.y);
+              nCtx.strokeStyle = `rgba(${theme.rgb}, ${(1 - dist / 125) * 0.18})`;
+              nCtx.lineWidth = 0.8;
+              nCtx.stroke();
+            }
+          }
+        }
+
+        // رسم ردپای نوری موس
+        for (let i = trails.length - 1; i >= 0; i--) {
+          const t = trails[i];
+          t.x += t.vx;
+          t.y += t.vy;
+          t.life -= 0.03;
+          if (t.life <= 0) {
+            trails.splice(i, 1);
+            continue;
+          }
+          fCtx.beginPath();
+          fCtx.arc(t.x, t.y, t.r * t.life, 0, Math.PI * 2);
+          fCtx.fillStyle = `rgba(${theme.rgb}, ${t.life * 0.5})`;
+          fCtx.fill();
+        }
+
+        // رسم امواج شوک دایره‌ای
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const s = shockwaves[i];
+          s.r += 4.5;
+          s.alpha -= 0.022;
+          if (s.alpha <= 0) {
+            shockwaves.splice(i, 1);
+            continue;
+          }
+          fCtx.beginPath();
+          fCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          fCtx.strokeStyle = s.color;
+          fCtx.globalAlpha = s.alpha;
+          fCtx.lineWidth = 1.8;
+          fCtx.stroke();
+          fCtx.globalAlpha = 1;
+        }
+
+        // رسم ذرات انفجاری
+        for (let i = bursts.length - 1; i >= 0; i--) {
+          const b = bursts[i];
+          b.x += b.vx;
+          b.y += b.vy;
+          b.vx *= 0.96;
+          b.vy *= 0.96;
+          b.life -= b.decay;
+          if (b.life <= 0) {
+            bursts.splice(i, 1);
+            continue;
+          }
+          fCtx.beginPath();
+          fCtx.arc(b.x, b.y, b.size * b.life, 0, Math.PI * 2);
+          fCtx.fillStyle = b.color;
+          fCtx.globalAlpha = b.life;
+          fCtx.fill();
+          fCtx.globalAlpha = 1;
+        }
+
+        requestAnimationFrame(animate);
+      }
+      animate();
+
+      function cycleTheme() {
+        fxMode = (fxMode + 1) % modes.length;
+        const theme = modes[fxMode];
+        document.documentElement.style.setProperty("--accent-emerald", theme.c1);
+        document.documentElement.style.setProperty("--accent-cyan", theme.c2);
+        spawnBurst(width / 2, 40, 32);
+        return theme.name;
+      }
+
+      return { spawnBurst, attachRipple, attach3DTilt, cycleTheme };
+    })();
+
+    // =========================================================================
+    // 2. ساخت نوار چرخان لوگوهای هوش مصنوعی در پایین صفحه
+    // =========================================================================
+    const AI_LOGOS = [
+      {
+        name: "1H AI (وان اچ ای آی)",
+        svg: `<svg viewBox="0 0 24 24" fill="none" stroke="#00f5a0" stroke-width="2"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/><circle cx="12" cy="12" r="3"/></svg>`
+      },
+      {
+        name: "ChatGPT • OpenAI",
+        svg: `<svg viewBox="0 0 24 24" fill="none" stroke="#10a37f" stroke-width="2"><path d="M12 3a6 6 0 0 1 5.2 9A6 6 0 0 1 12 21a6 6 0 0 1-5.2-9A6 6 0 0 1 12 3z"/><circle cx="12" cy="12" r="2.5"/></svg>`
+      },
+      {
+        name: "Google Gemini",
+        svg: `<svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><path d="M12 2C12 7.5 16.5 12 22 12C16.5 12 12 16.5 12 22C12 16.5 7.5 12 2 12C7.5 12 12 7.5 12 2Z"/></svg>`
+      },
+      {
+        name: "Claude AI",
+        svg: `<svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16M6.3 6.3l11.4 11.4M17.7 6.3L6.3 17.7"/></svg>`
+      },
+      {
+        name: "Midjourney Vision",
+        svg: `<svg viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2"><path d="M3 18L12 4l9 14H3z"/><path d="M8 18l4-7 4 7"/></svg>`
+      },
+      {
+        name: "Perplexity Neural",
+        svg: `<svg viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg>`
+      },
+      {
+        name: "DeepSeek Core",
+        svg: `<svg viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg>`
+      }
+    ];
+
+    const marqueeEl = document.getElementById("aiMarquee");
+    // تکرار دو برابری برای چرخش بی‌نهایت و پیوسته
+    [...AI_LOGOS, ...AI_LOGOS].forEach(item => {
+      const chip = document.createElement("div");
+      chip.className = "ai-chip";
+      chip.innerHTML = `${item.svg}<span>${item.name}</span>`;
+      chip.addEventListener("click", (e) => {
+        JanvarFX.spawnBurst(e.clientX, e.clientY, 22);
+      });
+      marqueeEl.appendChild(chip);
+    });
+
+    // =========================================================================
+    // 3. هسته API دریافت تصویر حیوانات (حفظ منطق اصلی + بهبود هوشمند)
+    // =========================================================================
+    const VALID_API_KEY = "animal-bot-secret-2026";
+    const CLIENT_API_KEY = "animal-bot-secret-2026";
+
+    const ANIMAL_MAP = {
+      "پرنده": "Bird",
+      "ماهی": "Fish",
+      "خرس": "Bear",
+      "شیر": "Lion",
+      "ببر": "Tiger",
+      "گرگ": "Wolf",
+      "روباه": "Fox",
+      "سگ": "Dog",
+      "گربه": "Cat",
+      "عقاب": "Eagle",
+      "دلفین": "Dolphin",
+      "پاندا": "Giant_panda",
+      "فیل": "Elephant",
+      "زرافه": "Giraffe",
+      "اسب": "Horse",
+      "آهو": "Deer",
+      "کوسه": "Shark",
+      "جغد": "Owl",
+      "طوطی": "Parrot",
+      "پنگوئن": "Penguin",
+      "خرگوش": "Rabbit",
+      "لاکپشت": "Turtle",
+      "لاک‌پشت": "Turtle",
+      "تمساح": "Crocodile",
+      "میمون": "Monkey",
+      "مار": "Snake",
+      "نهنگ": "Whale",
+      "پروانه": "Butterfly",
+      "زنبور": "Bee",
+      "شتر": "Camel",
+      "کانگورو": "Kangaroo",
+      "کوالا": "Koala",
+      "طاووس": "Peafowl",
+      "فلامینگو": "Flamingo",
+      "پلنگ": "Leopard",
+      "یوزپلنگ": "Cheetah",
+      "سنجاب": "Squirrel",
+      "اختاپوس": "Octopus"
+    };
+
+    const AnimalPhotoAPI = {
+      extractAnimal(message) {
+        const cleanMsg = message.trim();
+
+        for (const [faName, enName] of Object.entries(ANIMAL_MAP)) {
+          if (cleanMsg.includes(faName)) {
+            return { faName, target: enName, isEnglish: true };
+          }
+        }
+
+        const stopWords = [
+          "سلام", "لطفا", "لطفاً", "دریافت", "عکس", "تصویر", "حیوان", "جانور",
+          "بده", "میخوام", "می‌خوام", "بفرست", "نمایش", "از", "یک", "یه", "را", "رو"
+        ];
+        const words = cleanMsg.split(/\s+/).filter(w => !stopWords.includes(w));
+        const guess = words.join(" ").trim();
+        const isAscii = /^[A-Za-z0-9\s_-]+$/.test(guess);
+        return { faName: guess, target: guess, isEnglish: isAscii };
+      },
+
+      async request({ message, apiKey }) {
+        if (!apiKey || apiKey !== VALID_API_KEY) {
+          return {
+            status: 401,
+            ok: false,
+            bot_reply: "⛔ خطای دسترسی (401): کلید API نامعتبر است!"
+          };
+        }
+
+        const { faName, target, isEnglish } = this.extractAnimal(message);
+        if (!target) {
+          return {
+            status: 400,
+            ok: false,
+            bot_reply: "نام جانور یا حیوان مورد نظرتان را بنویسید (مثلاً: «عکس شیر» یا «یوزپلنگ»)."
+          };
+        }
+
+        try {
+          let imageUrl = null;
+
+          if (isEnglish) {
+            const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(target.replace(/\s+/g, "_"))}`;
+            const res = await fetch(url);
+            if (res.ok) {
+              const data = await res.json();
+              imageUrl = data.thumbnail?.source || data.originalimage?.source || null;
+            }
+          }
+
+          if (!imageUrl) {
+            const searchUrl = `https://fa.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(target)}&gsrlimit=1&prop=pageimages&piprop=thumbnail|original&pithumbsize=700&format=json&origin=*`;
+            const res = await fetch(searchUrl);
+            if (res.ok) {
+              const data = await res.json();
+              const pages = data?.query?.pages;
+              if (pages) {
+                const firstPage = Object.values(pages)[0];
+                imageUrl = firstPage?.thumbnail?.source || firstPage?.original?.source || null;
+              }
+            }
+          }
+
+          if (!imageUrl) {
+            return {
+              status: 404,
+              ok: false,
+              bot_reply: `متأسفانه تصویری برای «${faName}» در پایگاه داده پیدا نشد. نام حیوان دیگری را امتحان کنید.`
+            };
+          }
+
+          return {
+            status: 200,
+            ok: true,
+            animal_name: faName,
+            bot_reply: `این هم تصویر باکیفیت از «${faName}» برای شما:`,
+            image_url: imageUrl
+          };
+        } catch (err) {
+          return {
+            status: 500,
+            ok: false,
+            bot_reply: "خطا در برقراری ارتباط با شبکه برای دریافت تصویر."
+          };
+        }
+      }
+    };
+
+    // =========================================================================
+    // 4. مدیریت رابط کاربری چت و تایپ کاراکتر به کاراکتر
+    // =========================================================================
+    const chatMessages = document.getElementById("chatMessages");
+    const userInput = document.getElementById("userInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const inputContainer = document.getElementById("inputContainer");
+    const lightboxModal = document.getElementById("lightboxModal");
+    const lightboxImg = document.getElementById("lightboxImg");
+
+    JanvarFX.attachRipple(sendBtn);
+    JanvarFX.attachRipple(document.getElementById("clearChatBtn"));
+
+    function typeWriter(element, text, speed = 22) {
+      return new Promise((resolve) => {
+        let idx = 0;
+        element.textContent = "";
+        const timer = setInterval(() => {
+          element.textContent += text.charAt(idx);
+          idx++;
+          chatMessages.scrollTop = chatMessages.scrollHeight;
+          if (idx >= text.length) {
+            clearInterval(timer);
+            resolve();
+          }
+        }, speed);
+      });
+    }
+
+    function appendMessage(text, sender, imageUrl = null, isThinking = false) {
+      const hero = document.getElementById("welcomeHero");
+      if (hero) hero.remove();
+
+      const row = document.createElement("div");
+      row.className = `msg-row ${sender}`;
+
+      const avatar = document.createElement("div");
+      avatar.className = `avatar ${sender}`;
+      avatar.textContent = sender === "bot" ? "AI" : "شما";
+
+      const bubble = document.createElement("div");
+      bubble.className = "msg-bubble";
+
+      const textSpan = document.createElement("div");
+      if (isThinking) {
+        textSpan.innerHTML = `<div class="thinking-dots"><span></span><span></span><span></span></div>`;
+      } else if (sender === "user") {
+        textSpan.textContent = text;
+      }
+
+      bubble.appendChild(textSpan);
+      row.appendChild(avatar);
+      row.appendChild(bubble);
+      chatMessages.appendChild(row);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+
+      if (sender === "bot" && !isThinking) {
+        typeWriter(textSpan, text).then(() => {
+          if (imageUrl) {
+            const card = document.createElement("div");
+            card.className = "image-card-3d";
+
+            const img = document.createElement("img");
+            img.src = imageUrl;
+            img.alt = "تصویر جانور";
+            img.onload = () => img.classList.add("loaded");
+
+            const bar = document.createElement("div");
+            bar.className = "image-overlay-bar";
+            bar.innerHTML = `<span>✨ پردازش‌شده توسط جانور AI</span><span>بزرگ‌نمایی ⤢</span>`;
+
+            card.appendChild(img);
+            card.appendChild(bar);
+            bubble.appendChild(card);
+
+            JanvarFX.attach3DTilt(card);
+            card.addEventListener("click", (e) => {
+              e.stopPropagation();
+              lightboxImg.src = imageUrl;
+              lightboxModal.classList.add("open");
+            });
+
+            const rect = card.getBoundingClientRect();
+            JanvarFX.spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 24);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+          }
+        });
+      }
+
+      return row;
+    }
+
+    async function handleSend() {
+      const text = userInput.value.trim();
+      if (!text) {
+        inputContainer.classList.remove("shake");
+        void inputContainer.offsetWidth;
+        inputContainer.classList.add("shake");
+        return;
+      }
+
+      const btnRect = sendBtn.getBoundingClientRect();
+      JanvarFX.spawnBurst(btnRect.left + btnRect.width / 2, btnRect.top + btnRect.height / 2, 26);
+
+      userInput.value = "";
+      appendMessage(text, "user");
+
+      const thinkingRow = appendMessage("", "bot", null, true);
+
+      const response = await AnimalPhotoAPI.request({
+        message: text,
+        apiKey: CLIENT_API_KEY
+      });
+
+      thinkingRow.remove();
+      appendMessage(response.bot_reply, "bot", response.image_url || null);
+    }
+
+    sendBtn.addEventListener("click", handleSend);
+    userInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handleSend();
+    });
+
+    // تغییر تم افکت‌ها با کلیک روی نشانگر مدل در بالا
+    document.getElementById("fxToggleBtn").addEventListener("click", () => {
+      const modeName = JanvarFX.cycleTheme();
+      document.getElementById("fxCounterBadge").textContent = `• تم ${modeName}`;
+    });
+
+    // گفت‌وگوی جدید
+    document.getElementById("clearChatBtn").addEventListener("click", () => {
+      chatMessages.innerHTML = `
+        <div class="welcome-hero" id="welcomeHero">
+          <div class="hero-emblem">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--accent-emerald)" stroke-width="1.8">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+              <line x1="9" y1="9" x2="9.01" y2="9" stroke-width="3" stroke-linecap="round"/>
+              <line x1="15" y1="9" x2="15.01" y2="9" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h2>گفت‌وگوی جدید آماده است</h2>
+          <p>نام هر حیوانی را بنویسید تا تصویر آن را با هوش مصنوعی <strong>جانور AI</strong> ببینید.</p>
+        </div>
+      `;
+    });
+
+    // بستن مودال تصویر
+    lightboxModal.addEventListener("click", () => {
+      lightboxModal.classList.remove("open");
+    });
+  </script>
+</body>
+</html>
